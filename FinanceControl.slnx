@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FinanceControl.Api/FinanceControl.Api.csproj" Id="d9869145-b3e2-48b3-92ff-7151e026aa0f" />
+    <Project Path="src/FinanceControl.Application/FinanceControl.Application.csproj" Id="18849dc4-2085-43ed-9ab3-0e7e2d2e73ed" />
+    <Project Path="src/FinanceControl.Domain/FinanceControl.Domain.csproj" Id="19385d8a-d1dd-49f5-94fc-78aee83d6867" />
+    <Project Path="src/FinanceControl.Infrastructure/FinanceControl.Infrastructure.csproj" Id="099b0e2a-8a63-4252-aeb7-28d7f1e5710b" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FinanceControl.Api.Tests/FinanceControl.Api.Tests.csproj" Id="65d6a2a6-7052-4efd-b242-38f538c30c2f" />
+    <Project Path="tests/FinanceControl.Application.Tests/FinanceControl.Application.Tests.csproj" Id="21e68bf3-4e17-453e-b0b9-7105afea827d" />
+    <Project Path="tests/FinanceControl.Domain.Tests/FinanceControl.Domain.Tests.csproj" Id="53a89c2f-6b87-43b7-83f4-44ddcbbd1d78" />
+    <Project Path="tests/FinanceControl.Infrastructure.Tests/FinanceControl.Infrastructure.Tests.csproj" Id="d4ea6e2c-74fe-4829-9c3d-22c016920117" />
+  </Folder>
+</Solution>
