@@ -1,4 +1,4 @@
-# CONTEXTO DO PROJETO — Controle Financeiro (nome provisório)
+# CONTEXTO DO PROJETO — FinanceControl
 
 > Cole este arquivo no início de uma nova conversa com o Claude e guarde-o na raiz do repositório.
 > Atualize as seções "Estado atual" e "Próximo passo" ao final de cada etapa.
@@ -20,7 +20,7 @@
 | Banco em desenvolvimento | PostgreSQL **local** (contêiner) durante todo o desenvolvimento | Evita depender da nuvem e proteger dados reais enquanto o sistema é testado |
 | Banco em produção | **Neon** (plano gratuito); a migração só acontece quando todos os testes estiverem concluídos e o sistema estiver 100% aceitável para uso | Dados reais do autor ficam na nuvem, sem depender do computador dele |
 | Moeda | Somente **Real (BRL)** | Projeto pessoal; um conversor de moedas pode vir no futuro, fora do foco |
-| Versão do .NET | **Última versão estável** | Ver regra de escolha na seção 3 |
+| Versão do .NET | **.NET 10 (LTS)** | Conferido no NuGet em 19/11/2026: o provider `Npgsql.EntityFrameworkCore.PostgreSQL` para o .NET 11 só tem versão candidata (11.0.0-rc.3), sem versão estável. Reavaliar a migração para o .NET 11 quando o provider tiver versão estável (ver seção 3) |
 | Front-end | **Angular** | Autor já conhece; será feito depois da API |
 | Escopo | Sem assinatura nem licença | Portfólio + uso pessoal |
 | Tipo de API | **Controllers** (API tradicional), não minimal APIs | Mais estrutura pronta para quem está aprendendo, peso no mercado e comparação direta com o projeto antigo. Controller **fino**: só recebe, chama a Application e responde. Trocar para minimal APIs no futuro mexeria só na camada Api |
@@ -31,7 +31,7 @@
 | Tema | Observação |
 |---|---|
 | Hospedagem da API | A definir mais adiante; planos gratuitos costumam "dormir" quando ficam parados. Não bloqueia o desenvolvimento |
-| Versão do .NET | Escolher ao criar o projeto. Em 12/11/2026: .NET 11 (STS) lançado em 10/11/2026 e .NET 10 (LTS), ambos com suporte; .NET 8 e 9 chegaram ao fim de suporte em 10/11/2026. **Regra:** usar o .NET 11 somente se existir versão **estável** (não preview/RC) do `Npgsql.EntityFrameworkCore.PostgreSQL` 11.x no NuGet; caso contrário, começar no .NET 10 e migrar quando o provider estabilizar |
+| Migração para o .NET 11 | Reavaliar quando existir versão **estável** (sem `preview`/`rc`) do `Npgsql.EntityFrameworkCore.PostgreSQL` 11.x no NuGet. O .NET 11 (STS) foi lançado em 10/11/2026; .NET 8 e 9 estão sem suporte desde 10/11/2026 |
 
 **Migração do PostgreSQL local para o Neon** (só acontece depois de cumprir tudo abaixo)
 1. Todos os testes passando.
@@ -149,10 +149,23 @@ O autor está aprendendo testes; explicar os conceitos com calma ao aplicar cada
 - Mesmo sendo projeto pessoal, tratar os dados como dados pessoais/financeiros reais.
 
 ## 11. Estado atual
-- Fase de planejamento; nenhum código escrito.
+- Solução `FinanceControl` (formato `.slnx`) criada no Visual Studio, em `E:\FinanceControl`, em .NET 10; **compila sem erros** (build da solução inteira em 20/11/2026).
+- Projetos criados e referenciados; ainda sem código de negócio (só os arquivos de exemplo dos modelos, a apagar).
+- Repositório Git ainda não criado.
 - Decisões principais confirmadas (seção 2); itens da seção 3 ainda em aberto.
 
+### Estrutura em disco
+- `E:\FinanceControl\FinanceControl.slnx`
+- `src\FinanceControl.Domain`, `src\FinanceControl.Application`, `src\FinanceControl.Infrastructure`, `src\FinanceControl.Api` (ASP.NET Core Web API com controllers)
+- `tests\FinanceControl.Domain.Tests`, `tests\FinanceControl.Application.Tests`, `tests\FinanceControl.Infrastructure.Tests`, `tests\FinanceControl.Api.Tests` (xUnit)
+- Em `src` e `tests` as pastas existem **no disco** (não só como pastas de solução do Visual Studio).
+
+### Referências entre projetos
+- Application → Domain; Infrastructure → Application; Api → Application e Infrastructure.
+- Cada projeto de testes referencia o projeto que testa.
+- O Domain não referencia nenhum projeto.
+
 ## 12. Próximo passo
-1. Conferir no NuGet se há versão estável do provider Npgsql para .NET 11 (define a versão do .NET, seção 3).
-2. Criar o repositório com `.gitignore` e a estrutura de solução em camadas.
+1. Criar o repositório Git na raiz, com `.gitignore` do modelo Visual Studio (mais banco local `.db`, `.env` e arquivos de segredos), conferir a lista de arquivos antes do primeiro commit e fazer o commit inicial.
+2. Apagar os arquivos de exemplo (`Class1.cs`, `UnitTest1.cs`) e o exemplo da Api.
 3. Modelar o domínio (transações, plano de parcelamento) começando pelos **testes** das regras.
