@@ -12,4 +12,20 @@ public class MoneyTests
 
         Assert.Equal(Money.Brl(15.50m), result);
     }
+
+    [Fact]
+    public void Brl_HalfCent_RoundsUp()
+    {
+        var money = Money.Brl(0.005m);
+
+        Assert.Equal(0.01m, money.Amount);
+    }
+
+    [Fact]
+    public void Brl_LessThanHalfCent_RoundsDown()
+    {
+        var money = Money.Brl(0.004m);
+
+        Assert.Equal(0.00m, money.Amount);
+    }
 }
