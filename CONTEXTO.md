@@ -6,6 +6,7 @@
 ## 1. Objetivo
 - Sistema de controle financeiro pessoal, feito do zero, para **portfólio profissional** (entrevistas) e **uso pessoal**.
 - Sem assinatura, sem venda de licença, sem foco comercial por enquanto.
+- **Forma de trabalho:** o autor quer acompanhamento passo a passo, com código e explicação de cada etapa (uma etapa por vez, em TDD). Trabalhar em branches `feature/...` e fazer commits pequenos, com mensagens em inglês.
 - Princípios: enxuto, limpo, ferramentas simples, arquitetura em camadas, segurança, dados consistentes.
 - Projeto anterior (apenas referência de requisitos, sem continuidade): github.com/MateusMakingProgress/PaydayCashTime
 
@@ -64,14 +65,104 @@
 - `.gitignore` completo desde o primeiro commit (sem `bin`, `obj`, `.vs`, banco local ou segredos).
 - Segredos fora do repositório (variáveis de ambiente ou gerenciador de segredos).
 
-## 6. Regras de domínio (a detalhar)
-- Dinheiro sempre em tipo decimal exato; nunca ponto flutuante.
+## 6. Modelo e regras de domínio
+> Regras desta seção confirmadas pelo autor em 20/11/2026.
+
+### 6.1 Dinheiro (`Money`)
+- Tipo próprio (value object) em cima de `decimal` (base 10, exato). Nunca `float`/`double`.
+- Moeda: **Real (BRL)**, sem conversão. A criação passa só por `Money.Brl(...)`, o que permite acrescentar o código da moeda no futuro sem mexer no resto do sistema.
+- No banco: `numeric(18,2)`.
+- **Arredondamento comercial** (metade para cima: 0,005 → 0,01), sempre em 2 casas e só onde há divisão ou percentual.
+- Somar e subtrair só valores da mesma moeda.
+- Dividir em partes é uma operação de **alocação**: a soma das partes é sempre exatamente o total; os centavos que sobram vão para a **última** parte.
+- O valor de uma transação é sempre maior que zero; a direção vem do tipo (receita ou despesa). O saldo pode ser negativo.
+
+### 6.2 Planilha (`Household`) e membros (`Member`)
+- `Household` é a "planilha". Na V1, **um login = uma planilha**. Todo dado pertence a uma planilha, e o isolamento e os filtros são por planilha.
+- `Member` é uma pessoa dentro da planilha (ex.: usuário, esposa, filho A). O membro **não precisa ter login**.
+- Cada receita e despesa tem um membro: quem **recebeu** ou quem **pagou**. O "para quem foi o gasto" (beneficiário) fica para depois.
+- Visão **combinada** (tudo junto) ou **por membro**: são só formas de agrupar os mesmos dados. Divisão automática de custos entre membros fica para depois.
+- Futuro: vincular um membro a um login e compartilhar uma planilha entre logins.
+
+### 6.3 Transações
+- `Transaction`: tipo (`Income`/`Expense`), valor, data, descrição, forma de pagamento (`Cash`, `Debit`, `Credit`, `Pix`, `Transfer`), categoria e membro.
+- **Natureza da despesa** (`Fixed`, `Variable`, `Unexpected`) é propriedade de **cada despesa**, e não da categoria. Ex.: Transporte pode ser fixo (passe mensal) ou variável (aplicativo) na mesma categoria.
+- **Receita:** valor bruto e descontos opcionais (cada um com nome e valor). Líquido = bruto − descontos. Descontos não podem superar o bruto. O saldo usa o líquido. O usuário pode lançar direto o valor líquido, sem descontos.
+
+### 6.4 Categorias
+- Por planilha, criadas a partir de uma lista padrão no cadastro (ex.: moradia, transporte, alimentação, saúde, educação, lazer). **Renomeáveis**, e o usuário pode criar novas.
+- A categoria tem identificador próprio e nome editável; renomear não altera os lançamentos. Categoria com lançamentos é **arquivada**, não apagada.
+
+### 6.5 Cartão de crédito e fatura
+- `CreditCard`: nome, dia de fechamento e dia de vencimento.
+- Despesa em crédito referencia um cartão. O sistema calcula a **fatura** e o **mês em que o dinheiro sai** a partir da data da compra e do dia de fechamento.
+- Regra inicial: compra **antes** do dia de fechamento entra na fatura que fecha neste mês; compra **no dia do fechamento ou depois** entra na fatura seguinte (a regra varia por banco; pode virar opção por cartão).
+- Se o vencimento for anterior ao fechamento no calendário (ex.: fecha dia 25 e vence dia 5), o vencimento cai no mês seguinte.
+- Dia que não existe no mês (ex.: 31 em fevereiro): usa o último dia do mês.
+- Os totais por mês usam o mês de **vencimento** (saída do dinheiro, visão de caixa). A visão por data da compra (competência) fica para depois.
+- Ao registrar um gasto imprevisto, o sistema **mostra antes de salvar** em qual fatura e mês ele cai.
+
+### 6.6 Parcelamento (V1: valores informados pelo usuário)
+- **O sistema não calcula juros na V1.** O usuário informa o valor que realmente paga (já com juros e taxas), porque cada banco usa fórmulas e taxas próprias e um cálculo próprio geraria divergência com o extrato.
+- Duas formas de criar: (a) valor total + número de parcelas, com divisão por alocação; (b) valor da parcela + número de parcelas, e o total é a soma.
+- `InstallmentPlan` gera `Installment`: número, vencimento, valor e situação (`Pending`, `Paid`, `Anticipated`).
+- No cartão, as parcelas caem em faturas consecutivas a partir da primeira.
+- Vencimentos mensais mantêm o dia original, ajustado nos meses curtos (31/01 → 28/02 → 31/03).
+- Um simulador de juros (ex.: tabela Price) pode virar ferramenta futura, separada do núcleo.
+
+### 6.7 Antecipação
+- Antecipar consome as parcelas **do final**, encurtando o prazo. Ex.: 4 parcelas, antecipa 1 → o plano passa a durar 3 meses.
+- O valor antecipado é lançado no mês atual (ou no mês escolhido).
+- **Desconto:** o usuário informa o valor efetivamente pago; a diferença para o valor original é registrada como economia. Padrão: sem desconto.
+- **Simular antes de aplicar:** a simulação não grava nada e devolve o antes e o depois (mês atual: valor A → B; último mês previsto: valor C → D, ou "mês removido").
+- **Aplicar exige segunda confirmação** e revalida contra o estado atual: se o plano mudou desde a simulação, a aplicação é recusada e pede nova simulação.
+- Não se antecipa parcela já paga ou já antecipada, nem mais parcelas do que restam.
+
+### 6.8 Totais e saldo
+- Por mês e período: receitas líquidas, despesas, **saldo** (positivo/negativo sinalizado), total de imprevistos, comprometimento com parcelas futuras e tempo restante.
+- Saldo projetado considera as parcelas futuras já cadastradas.
+- Visões combinada e por membro; a soma dos membros é igual ao total combinado.
+
+### 6.9 Regras gerais
 - Campos obrigatórios são obrigatórios no código **e** no banco (restrições).
-- Datas em UTC; conversão só na exibição.
-- Operações compostas (ex.: criar parcelamento) em transação: grava tudo ou nada.
-- Parcelamento modelado como **plano de parcelamento** com parcelas em registros próprios (duração restante e antecipação viram consultas simples).
+- Datas de calendário (compra, vencimento) são **datas sem hora**; carimbos de criação e alteração em UTC.
+- Operações compostas (ex.: criar parcelamento) em transação do banco: grava tudo ou nada.
 - Exclusão lógica e trilha de auditoria (quem alterou, o quê e quando) para dados financeiros.
-- Isolamento por usuário: todo dado pertence a um usuário e a consulta é filtrada por ele em um **único ponto** da infraestrutura.
+- Isolamento por planilha: todo dado pertence a uma planilha e a consulta é filtrada por ela em um **único ponto** da infraestrutura.
+
+### 6.10 Casos de teste iniciais (Domain), em linguagem simples
+**Dinheiro**
+1. R$ 10,00 + R$ 5,50 = R$ 15,50.
+2. Dividir R$ 100,00 em 3 → 33,33; 33,33; 33,34 (soma = 100,00).
+3. Dividir R$ 0,01 em 3 → 0,00; 0,00; 0,01 (soma preservada).
+4. Arredondamento: 0,005 vira 0,01; 0,004 vira 0,00.
+5. Transação com valor zero ou negativo é rejeitada.
+**Receita**
+6. Bruto 5.000,00 com descontos de 500,00 e 300,00 → líquido 4.200,00.
+7. Descontos maiores que o bruto são rejeitados.
+**Parcelamento**
+8. Total 1.000,00 em 3 parcelas → 333,33; 333,33; 333,34.
+9. Parcela de 150,00 × 4 → total 600,00.
+10. Número de parcelas menor que 1 é rejeitado; 1 parcela é válida.
+11. Primeira parcela em 31/01 → 28/02 (29 em ano bissexto) → 31/03.
+**Antecipação**
+12. 4 parcelas, antecipa 1 → restam 3 pendentes e o plano termina um mês antes.
+13. Antecipar mais parcelas do que restam é rejeitado.
+14. Antecipar parcela já paga ou antecipada é rejeitado.
+15. Antecipar uma parcela de 100,00 pagando 90,00 → economia de 10,00.
+16. Simular não altera o plano.
+17. Aplicar uma simulação depois de o plano ter mudado é recusado.
+**Cartão**
+18. Fechamento dia 10: compra no dia 9 → fatura deste mês; no dia 10 e no dia 11 → fatura seguinte.
+19. Fecha dia 25 e vence dia 5 → vencimento no mês seguinte.
+20. Fechamento dia 31 em fevereiro → último dia do mês.
+21. Parcelas no cartão caem em faturas consecutivas.
+**Totais**
+22. Mês sem transações → tudo zero.
+23. Saldo negativo é sinalizado como negativo.
+24. Soma dos totais por membro = total combinado.
+**Isolamento (integração)**
+25. Uma planilha nunca enxerga nem altera dados de outra.
 
 ## 7. Funcionalidades
 **Iniciais**
@@ -151,7 +242,7 @@ O autor está aprendendo testes; explicar os conceitos com calma ao aplicar cada
 ## 11. Estado atual
 - Solução `FinanceControl` (formato `.slnx`) criada no Visual Studio, em `E:\FinanceControl`, em .NET 10; **compila sem erros** (build da solução inteira em 20/11/2026).
 - Projetos criados e referenciados; ainda sem código de negócio (só os arquivos de exemplo dos modelos, a apagar).
-- Repositório Git ainda não criado.
+- Repositório Git local criado em 20/11/2026, branch `main`, com `.gitignore` (modelo Visual Studio + `.db`, `.db-shm`, `.db-wal`, `.env`); 3 commits locais; **ainda não publicado no GitHub**.
 - Decisões principais confirmadas (seção 2); itens da seção 3 ainda em aberto.
 
 ### Estrutura em disco
@@ -166,6 +257,6 @@ O autor está aprendendo testes; explicar os conceitos com calma ao aplicar cada
 - O Domain não referencia nenhum projeto.
 
 ## 12. Próximo passo
-1. Criar o repositório Git na raiz, com `.gitignore` do modelo Visual Studio (mais banco local `.db`, `.env` e arquivos de segredos), conferir a lista de arquivos antes do primeiro commit e fazer o commit inicial.
-2. Apagar os arquivos de exemplo (`Class1.cs`, `UnitTest1.cs`) e o exemplo da Api.
-3. Modelar o domínio (transações, plano de parcelamento) começando pelos **testes** das regras.
+(Feitos: arquivos de exemplo apagados, commit e push para o GitHub.)
+1. Criar a branch `feature/money` e começar o código pelo `Money`, em TDD, na ordem: soma (teste 1), arredondamento (teste 4), alocação (testes 2 e 3). Código em `src/FinanceControl.Domain/ValueObjects/Money.cs`; testes em `tests/FinanceControl.Domain.Tests/ValueObjects/MoneyTests.cs`.
+2. Depois: receita com descontos, parcelamento e antecipação (seção 6.10).
