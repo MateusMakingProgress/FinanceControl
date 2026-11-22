@@ -28,4 +28,35 @@ public class MoneyTests
 
         Assert.Equal(0.00m, money.Amount);
     }
+
+    [Fact]
+    public void Allocate_HundredIntoThree_PutsRemainingCentInLastPart()
+    {
+        var total = Money.Brl(100.00m);
+
+        var parts = total.Allocate(3);
+
+        Assert.Equal(
+            new[] { Money.Brl(33.33m), Money.Brl(33.33m), Money.Brl(33.34m) },
+            parts);
+    }
+
+    [Fact]
+    public void Allocate_OneCentIntoThree_KeepsTheCentInLastPart()
+    {
+        var parts = Money.Brl(0.01m).Allocate(3);
+
+        Assert.Equal(
+            new[] { Money.Brl(0.00m), Money.Brl(0.00m), Money.Brl(0.01m) },
+            parts);
+    }
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Allocate_LessThanOnePart_Throws(int numberOfParts)
+    {
+        var total = Money.Brl(100.00m);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => total.Allocate(numberOfParts));
+    }
 }
