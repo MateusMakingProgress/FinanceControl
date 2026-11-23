@@ -50,6 +50,7 @@ public class MoneyTests
             new[] { Money.Brl(0.00m), Money.Brl(0.00m), Money.Brl(0.01m) },
             parts);
     }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
@@ -58,5 +59,26 @@ public class MoneyTests
         var total = Money.Brl(100.00m);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => total.Allocate(numberOfParts));
+    }
+
+    [Fact]
+    public void Allocate_HundredIntoSeven_PutsRemainingCentsInLastPart()
+    {
+        var total = Money.Brl(100.00m);
+        var parts = total.Allocate(7);
+        Assert.Equal(
+            new[] { Money.Brl(14.28m), Money.Brl(14.28m), Money.Brl(14.28m), Money.Brl(14.28m), Money.Brl(14.28m), Money.Brl(14.28m), Money.Brl(14.32m)},
+            parts);
+    }
+
+    [Fact]
+    public void Allocate_HundredIntoSeven_PartsSumToTotal()
+    {
+        var total = Money.Brl(100.00m);
+
+        var parts = total.Allocate(7);
+
+        var sum = parts.Aggregate(Money.Brl(0.00m), (acc, part) => acc.Add(part));
+        Assert.Equal(total, sum);
     }
 }
