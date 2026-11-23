@@ -7,6 +7,7 @@
 - Sistema de controle financeiro pessoal, feito do zero, para **portfólio profissional** (entrevistas) e **uso pessoal**.
 - Sem assinatura, sem venda de licença, sem foco comercial por enquanto.
 - **Forma de trabalho:** o autor quer acompanhamento passo a passo, com código e explicação de cada etapa (uma etapa por vez, em TDD). Trabalhar em branches `feature/...` e fazer commits pequenos, com mensagens em inglês.
+- **Melhorias opcionais:** sempre anotar no backlog (seção 13) e, no momento adequado, perguntar ao autor se quer implementá-las.
 - Princípios: enxuto, limpo, ferramentas simples, arquitetura em camadas, segurança, dados consistentes.
 - Projeto anterior (apenas referência de requisitos, sem continuidade): github.com/MateusMakingProgress/PaydayCashTime
 
@@ -135,6 +136,7 @@
 1. R$ 10,00 + R$ 5,50 = R$ 15,50.
 2. Dividir R$ 100,00 em 3 → 33,33; 33,33; 33,34 (soma = 100,00).
 3. Dividir R$ 0,01 em 3 → 0,00; 0,00; 0,01 (soma preservada).
+3b. Dividir em menos de 1 parte (0 ou negativo) é rejeitado.
 4. Arredondamento: 0,005 vira 0,01; 0,004 vira 0,00.
 5. Transação com valor zero ou negativo é rejeitada.
 **Receita**
@@ -241,9 +243,16 @@ O autor está aprendendo testes; explicar os conceitos com calma ao aplicar cada
 
 ## 11. Estado atual
 - Solução `FinanceControl` (formato `.slnx`) criada no Visual Studio, em `E:\FinanceControl`, em .NET 10; **compila sem erros** (build da solução inteira em 20/11/2026).
-- Projetos criados e referenciados; ainda sem código de negócio (só os arquivos de exemplo dos modelos, a apagar).
-- Repositório Git local criado em 20/11/2026, branch `main`, com `.gitignore` (modelo Visual Studio + `.db`, `.db-shm`, `.db-wal`, `.env`); 3 commits locais; **ainda não publicado no GitHub**.
+- Projetos criados e referenciados.
+- Repositório Git local criado em 20/11/2026, branch `main`, com `.gitignore` (modelo Visual Studio + `.db`, `.db-shm`, `.db-wal`, `.env`); publicado no GitHub.
 - Decisões principais confirmadas (seção 2); itens da seção 3 ainda em aberto.
+
+### Domain já implementado (testes verdes, em `main`)
+- `Money` (`ValueObjects`): criação só por `Money.Brl(...)`, arredondamento comercial em 2 casas, `Add`, `Subtract` e `Allocate` (centavos que sobram na última parte; menos de 1 parte é rejeitado).
+- `Deduction` (`ValueObjects`): nome e valor; valor negativo é rejeitado.
+- `Income` (`Entities`): bruto maior que zero; descontos não podem superar o bruto (igual é permitido); `Net` = bruto − descontos.
+- `DomainException` (`Exceptions`): violação de regra de negócio. Exceções de argumento do .NET ficam para uso incorreto por quem programa.
+- Teste pendente da lista 6.10: item 5 (valor zero ou negativo) para despesas, na `Expense`.
 
 ### Estrutura em disco
 - `E:\FinanceControl\FinanceControl.slnx`
@@ -257,6 +266,22 @@ O autor está aprendendo testes; explicar os conceitos com calma ao aplicar cada
 - O Domain não referencia nenhum projeto.
 
 ## 12. Próximo passo
-(Feitos: arquivos de exemplo apagados, commit e push para o GitHub.)
-1. Criar a branch `feature/money` e começar o código pelo `Money`, em TDD, na ordem: soma (teste 1), arredondamento (teste 4), alocação (testes 2 e 3). Código em `src/FinanceControl.Domain/ValueObjects/Money.cs`; testes em `tests/FinanceControl.Domain.Tests/ValueObjects/MoneyTests.cs`.
-2. Depois: receita com descontos, parcelamento e antecipação (seção 6.10).
+(Feitos: estrutura, Git, `Money`, `Deduction`, `Income`.)
+1. Decidir, antes da `Expense`, o item 1 do backlog (`Money.IsPositive`/`IsNegative`).
+2. Branch `feature/expense`: entidade `Expense` (valor maior que zero, data como `DateOnly`, descrição, natureza `Fixed`/`Variable`/`Unexpected`, forma de pagamento).
+3. Categoria e membro (`Household`/`Member`).
+4. Parcelamento e antecipação (seções 6.6 e 6.7), depois cartão e fatura (6.5) e totais (6.8).
+
+## 13. Backlog de melhorias opcionais
+Perguntar ao autor, no momento indicado, se quer implementar.
+| # | Melhoria | Origem | Quando perguntar |
+|---|---|---|---|
+| 1 | `Money.IsPositive` / `IsNegative` / `IsZero`, trocando `x.Amount <= 0` e `d.Amount.Amount < 0` por algo legível | Etapas 5 e 6 | Antes de criar a `Expense`, que repete a verificação |
+| 2 | Teste de limite documentando que desconto de R$ 0,00 é aceito (decisão consciente) | Etapa 6 | Ao revisar as regras de `Deduction` |
+| 3 | Distribuir os centavos que sobram um por parte, em vez de tudo na última | Etapa 3 | Ao implementar o parcelamento |
+| 4 | Validar nome vazio em `Deduction` e descrição vazia nas entidades | Etapa 6 | Ao criar a `Expense` ou a API |
+| 5 | Validar valores de enum fora da lista (ex.: forma de pagamento inválida) | Planejamento da `Expense` | Ao criar a `Expense` |
+| 6 | Mapear `DomainException` para mensagens amigáveis em português na API | Etapa 5 | Ao criar a camada Api |
+| 7 | Completar `Income` com `Id`, data, descrição, categoria e membro | Etapa 4 | Ao ligar categoria, membro e persistência |
+| 8 | Extrair o que for comum entre `Income` e `Expense` (valor maior que zero, data, descrição) | Etapa 4 (regra dos três) | Quando as duas entidades estiverem prontas |
+| 9 | Revisar nomes de testes e variáveis pouco claros (ex.: `total`/`sub` → `expected`/`result`) | Etapa 4 | Em uma revisão geral dos testes |
