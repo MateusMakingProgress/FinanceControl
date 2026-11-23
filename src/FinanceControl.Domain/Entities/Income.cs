@@ -1,4 +1,5 @@
-﻿using FinanceControl.Domain.ValueObjects;
+﻿using FinanceControl.Domain.Exceptions;
+using FinanceControl.Domain.ValueObjects;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -11,15 +12,26 @@ namespace FinanceControl.Domain.Entities
 
         public Income(Money gross, IEnumerable<Deduction> deductions)
         {
+            if (gross.Amount <= 0)
+                throw new DomainException("Gross income must be greater than zero.");
+
+            var deductionList = deductions.ToList();
+            var net = CalculateNet(gross, deductionList);
+
+            if (net.Amount < 0)
+                throw new DomainException("Deductions cannot exceed the gross income.");
+
             Gross = gross;
-            _deductions = deductions.ToList();
+            _deductions = deductionList;
         }
 
         public Money Gross { get; }
 
         public IReadOnlyList<Deduction> Deductions => _deductions;
 
-        public Money Net =>
-            _deductions.Aggregate(Gross, (net, deduction) => net.Subtract(deduction.Amount));
+        public Money Net => CalculateNet(Gross, _deductions);
+
+        private static Money CalculateNet(Money gross, IEnumerable<Deduction> deductions) =>
+            deductions.Aggregate(gross, (net, deduction) => net.Subtract(deduction.Amount));
     }
 }
