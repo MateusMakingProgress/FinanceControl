@@ -9,7 +9,7 @@ namespace FinanceControl.Domain.ValueObjects
     {
         public Deduction(string name, Money amount)
         {
-            if (amount.Amount < 0)
+            if (amount.IsNegative)
                 throw new DomainException("Deduction amount cannot be negative.");
 
             Name = name;
