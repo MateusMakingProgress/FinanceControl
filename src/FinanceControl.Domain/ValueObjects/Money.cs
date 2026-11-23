@@ -6,6 +6,10 @@
         private const decimal CentsPerReal = 100m;
         public decimal Amount { get; }
 
+        public bool IsPositive => Amount > 0;
+
+        public bool IsNegative => Amount < 0;
+
         private Money(decimal amount) =>
             Amount = Math.Round(amount, DecimalPlaces, MidpointRounding.AwayFromZero);
 

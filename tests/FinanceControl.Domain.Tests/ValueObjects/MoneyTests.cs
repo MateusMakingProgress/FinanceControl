@@ -93,4 +93,34 @@ public class MoneyTests
 
         Assert.Equal(expected, result);
     }
+
+    [Theory]
+    [InlineData(10, true)]
+    [InlineData(0, false)]
+    [InlineData(-10, false)]
+    public void IsPositive_ReturnsExpected(int amount, bool expected)
+    {
+        var money = Money.Brl(amount);
+
+        Assert.Equal(expected, money.IsPositive);
+    }
+
+    [Fact]
+    public void IsPositive_AmountThatRoundsToZero_ReturnsFalse()
+    {
+        var money = Money.Brl(0.004m);
+
+        Assert.False(money.IsPositive);
+    }
+
+    [Theory]
+    [InlineData(-10, true)]
+    [InlineData(0, false)]
+    [InlineData(10, false)]
+    public void IsNegative_ReturnsExpected(int amount, bool expected)
+    {
+        var money = Money.Brl(amount);
+
+        Assert.Equal(expected, money.IsNegative);
+    }
 }
