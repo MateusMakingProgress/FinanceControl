@@ -81,4 +81,16 @@ public class MoneyTests
         var sum = parts.Aggregate(Money.Brl(0.00m), (acc, part) => acc.Add(part));
         Assert.Equal(total, sum);
     }
+
+    [Fact]
+    public void Subtract_TwoAmounts_ReturnsDifference()
+    {
+        var total = Money.Brl(10.00m);
+        var fifteenFiftyCent = Money.Brl(15.50m);
+        var fiveFiftyCent = Money.Brl(5.50m);
+
+        var sub = fifteenFiftyCent.Subtract(fiveFiftyCent);
+
+        Assert.Equal(total, sub);
+    }
 }

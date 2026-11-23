@@ -14,6 +14,7 @@
         private static Money FromCents(long cents) => new(cents / CentsPerReal);
 
         public Money Add(Money other) => new(Amount + other.Amount);
+        public Money Subtract(Money other) => new(Amount - other.Amount);
 
         public IReadOnlyList<Money> Allocate(int numberOfParts)
         {
