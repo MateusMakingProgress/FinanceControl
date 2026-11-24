@@ -28,7 +28,7 @@ namespace FinanceControl.Domain.Entities
             Date = date;
             Nature = nature;
             PaymentMethod = paymentMethod;
-            Description = description;
+            Description = string.IsNullOrWhiteSpace(description) ? null : description;
         }
 
         public Money Amount { get; }

@@ -40,5 +40,18 @@ namespace FinanceControl.Domain.Tests.Entities
             Assert.Throws<DomainException>(() =>
                 new Expense(Money.Brl(10m), new DateOnly(2026, 11, 20), ExpenseNature.Fixed, (PaymentMethod)99));
         }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("  ")]
+        public void Constructor_BlankDescription_StoresNull(string? description)
+        {
+            var expense = new Expense(
+                Money.Brl(10m), new DateOnly(2026, 11, 20),
+                ExpenseNature.Variable, PaymentMethod.Debit, description);
+
+            Assert.Null(expense.Description);
+        }
     }
 }
