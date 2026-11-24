@@ -1,4 +1,5 @@
 ﻿using FinanceControl.Domain.Enums;
+using FinanceControl.Domain.Exceptions;
 using FinanceControl.Domain.ValueObjects;
 using System;
 using System.Collections.Generic;
@@ -15,6 +16,8 @@ namespace FinanceControl.Domain.Entities
             PaymentMethod paymentMethod,
             string? description = null)
         {
+            if (!amount.IsPositive)
+                throw new DomainException("Expense amount must be grater than zero.");
             Amount = amount;
             Date = date;
             Nature = nature;

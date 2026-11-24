@@ -1,9 +1,7 @@
 ﻿using FinanceControl.Domain.Entities;
 using FinanceControl.Domain.Enums;
+using FinanceControl.Domain.Exceptions;
 using FinanceControl.Domain.ValueObjects;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace FinanceControl.Domain.Tests.Entities
 {
@@ -23,6 +21,17 @@ namespace FinanceControl.Domain.Tests.Entities
             Assert.Equal(ExpenseNature.Unexpected, expense.Nature);
             Assert.Equal(PaymentMethod.Pix, expense.PaymentMethod);
             Assert.Equal("Pharmacy", expense.Description);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-50)]
+        public void Constructor_AmountNotPositive_Throws(int amount)
+        {
+            var money = Money.Brl(amount);
+
+            Assert.Throws<DomainException>(() =>
+            new Expense(money, new DateOnly(2026, 11, 20), ExpenseNature.Fixed, PaymentMethod.Cash));
         }
     }
 }
