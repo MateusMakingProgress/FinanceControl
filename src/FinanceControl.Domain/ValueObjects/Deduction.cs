@@ -12,6 +12,9 @@ namespace FinanceControl.Domain.ValueObjects
             if (amount.IsNegative)
                 throw new DomainException("Deduction amount cannot be negative.");
 
+            if(string.IsNullOrWhiteSpace(name))
+                throw new DomainException("Deduction name cannot be empty or whitespace.");
+
             Name = name;
             Amount = amount;
         }
