@@ -33,5 +33,12 @@ namespace FinanceControl.Domain.Tests.Entities
             Assert.Throws<DomainException>(() =>
             new Expense(money, new DateOnly(2026, 11, 20), ExpenseNature.Fixed, PaymentMethod.Cash));
         }
+
+        [Fact]
+        public void Constructor_InvalidNature_Throws()
+        {
+            Assert.Throws<DomainException>(() =>
+                new Expense(Money.Brl(10m), new DateOnly(2026, 11, 20), ExpenseNature.Fixed, (PaymentMethod)99));
+        }
     }
 }

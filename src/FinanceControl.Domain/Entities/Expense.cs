@@ -16,8 +16,14 @@ namespace FinanceControl.Domain.Entities
             PaymentMethod paymentMethod,
             string? description = null)
         {
+
             if (!amount.IsPositive)
                 throw new DomainException("Expense amount must be grater than zero.");
+            if (!Enum.IsDefined(nature))
+                throw new DomainException("Expense nature is not valid.");
+            if (!Enum.IsDefined(paymentMethod))
+                throw new DomainException("Payment method is not valid.");
+
             Amount = amount;
             Date = date;
             Nature = nature;
