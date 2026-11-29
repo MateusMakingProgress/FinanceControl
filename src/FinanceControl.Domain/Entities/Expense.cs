@@ -7,7 +7,7 @@ using System.Text;
 
 namespace FinanceControl.Domain.Entities
 {
-    public sealed class Expense
+    public sealed class Expense : LedgerEntry
     {
         public Expense(
             Money amount,
@@ -15,6 +15,7 @@ namespace FinanceControl.Domain.Entities
             ExpenseNature nature,
             PaymentMethod paymentMethod,
             string? description = null)
+            : base(date, description)
         {
 
             if (!amount.IsPositive)
@@ -25,16 +26,12 @@ namespace FinanceControl.Domain.Entities
                 throw new DomainException("Payment method is not valid.");
 
             Amount = amount;
-            Date = date;
             Nature = nature;
             PaymentMethod = paymentMethod;
-            Description = string.IsNullOrWhiteSpace(description) ? null : description;
         }
 
         public Money Amount { get; }
-        public DateOnly Date { get; }
         public ExpenseNature Nature { get; }
         public PaymentMethod PaymentMethod { get; }
-        public string? Description { get; }
     }
 }
