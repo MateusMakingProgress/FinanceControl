@@ -59,5 +59,28 @@ namespace FinanceControl.Domain.Tests.Entities
 
             Assert.Equal(Money.Brl(0.00m), income.Net);
         }
+
+        [Fact]
+        public void Constructor_BlankDescription_StoresNull()
+        {
+            var income = CreateIncome(description: "  ");
+            Assert.Null(income.Description);
+        }
+
+        [Fact]
+        public void Constructor_ValidDate_SetDateProperty()
+        {
+            var date = new DateOnly(2026, 12, 02);
+            var income = CreateIncome(date: date);
+            Assert.Equal(date, income.Date);
+        }
+
+        [Fact]
+        public void Constructor_ValidDescription_SetDescriptionProperty()
+        {
+            var description = "Market";
+            var income = CreateIncome(description: description);
+            Assert.Equal(description, income.Description);
+        }
     }
 }
