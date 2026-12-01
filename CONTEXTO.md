@@ -8,6 +8,7 @@
 - Sem assinatura, sem venda de licença, sem foco comercial por enquanto.
 - **Forma de trabalho:** o autor quer acompanhamento passo a passo, com código e explicação de cada etapa (uma etapa por vez, em TDD). Trabalhar em branches `feature/...` e fazer commits pequenos, com mensagens em inglês.
 - **Melhorias opcionais:** sempre anotar no backlog (seção 13) e, no momento adequado, perguntar ao autor se quer implementá-las.
+- **Desafios:** passar só o objetivo e o que deve ser alcançado, **sem código de início**; o autor tenta sozinho e pede dica ou referência se travar. Antes de usar um recurso novo do xUnit ou do C#, explicar o que ele faz (o autor tem pouca experiência com testes unitários).
 - Princípios: enxuto, limpo, ferramentas simples, arquitetura em camadas, segurança, dados consistentes.
 - Projeto anterior (apenas referência de requisitos, sem continuidade): github.com/MateusMakingProgress/PaydayCashTime
 
@@ -86,7 +87,7 @@
 - Futuro: vincular um membro a um login e compartilhar uma planilha entre logins.
 
 ### 6.3 Transações
-- `Transaction`: tipo (`Income`/`Expense`), valor, data, descrição, forma de pagamento (`Cash`, `Debit`, `Credit`, `Pix`, `Transfer`), categoria e membro.
+- **`Income` e `Expense` são entidades separadas** (evita campos opcionais que só servem a um dos tipos). `Expense`: valor maior que zero, data (`DateOnly`), descrição **opcional** (em branco vira nulo), natureza e forma de pagamento (`Cash`, `Debit`, `Credit`, `Pix`, `Transfer`); categoria e membro entram depois. Enums começam em 1 e valores fora da lista são rejeitados.
 - **Natureza da despesa** (`Fixed`, `Variable`, `Unexpected`) é propriedade de **cada despesa**, e não da categoria. Ex.: Transporte pode ser fixo (passe mensal) ou variável (aplicativo) na mesma categoria.
 - **Receita:** valor bruto e descontos opcionais (cada um com nome e valor). Líquido = bruto − descontos. Descontos não podem superar o bruto. O saldo usa o líquido. O usuário pode lançar direto o valor líquido, sem descontos.
 
@@ -211,6 +212,7 @@ O autor está aprendendo testes; explicar os conceitos com calma ao aplicar cada
 9. **Cobertura é indicador, não meta.** Não perseguir 100%; priorizar Domain e Application.
 10. **Teste quebrado = build quebrado.** Nunca desativar teste para "passar".
 11. **Isolamento entre usuários é testado:** o usuário A nunca enxerga nem altera dado do usuário B (teste de integração).
+12. **Criação de objetos nos testes por método auxiliar:** um método na classe de testes cria o objeto com valores padrão e recebe, por parâmetros opcionais nomeados, só o que o teste quer variar. Assim, se o construtor mudar, corrige-se em um lugar. O `Assert` nunca é alterado para fazer um teste passar.
 
 ### Onde testar em cada camada
 - **Domain:** maioria dos testes unitários (parcelas, antecipação, totais, validações de valor).
@@ -248,11 +250,17 @@ O autor está aprendendo testes; explicar os conceitos com calma ao aplicar cada
 - Decisões principais confirmadas (seção 2); itens da seção 3 ainda em aberto.
 
 ### Domain já implementado (testes verdes, em `main`)
-- `Money` (`ValueObjects`): criação só por `Money.Brl(...)`, arredondamento comercial em 2 casas, `Add`, `Subtract` e `Allocate` (centavos que sobram na última parte; menos de 1 parte é rejeitado).
-- `Deduction` (`ValueObjects`): nome e valor; valor negativo é rejeitado.
+- `Money` (`ValueObjects`): criação só por `Money.Brl(...)`, arredondamento comercial em 2 casas, `Add`, `Subtract`, `Allocate` (centavos que sobram na última parte; menos de 1 parte é rejeitado), `IsPositive` e `IsNegative`.
+- `Deduction` (`ValueObjects`): nome obrigatório (vazio ou só espaços é rejeitado) e valor não negativo.
 - `Income` (`Entities`): bruto maior que zero; descontos não podem superar o bruto (igual é permitido); `Net` = bruto − descontos.
+- `Expense` (`Entities`): valor maior que zero, data (`DateOnly`), descrição opcional (em branco vira nulo), natureza e forma de pagamento validadas.
+- `ExpenseNature` e `PaymentMethod` (`Enums`): numerados a partir de 1; valores fora da lista são rejeitados.
 - `DomainException` (`Exceptions`): violação de regra de negócio. Exceções de argumento do .NET ficam para uso incorreto por quem programa.
-- Teste pendente da lista 6.10: item 5 (valor zero ou negativo) para despesas, na `Expense`.
+
+### Em andamento (01/12/2026)
+- Branch `feature/ledger-entry`: a classe base abstrata `LedgerEntry` (data e descrição opcional, em branco vira nulo) existe e a `Expense` já herda dela, com testes verdes.
+- **Desafio em curso:** fazer a `Income` herdar de `LedgerEntry` (recebe data obrigatória e descrição opcional, ligadas à base com `: base(date, description)`). Os testes existentes da `Income` precisam de ajuste só na **criação** do objeto (nenhum `Assert` muda), usando um método auxiliar de teste; depois, dois testes novos (data e descrição guardadas; descrição em branco vira nulo). Em seguida, merge na `main`.
+- O autor está aprendendo métodos auxiliares de teste (valores padrão por parâmetros opcionais nomeados); **não entregar a solução do desafio**, só dicas.
 
 ### Estrutura em disco
 - `E:\FinanceControl\FinanceControl.slnx`
@@ -266,22 +274,29 @@ O autor está aprendendo testes; explicar os conceitos com calma ao aplicar cada
 - O Domain não referencia nenhum projeto.
 
 ## 12. Próximo passo
-(Feitos: estrutura, Git, `Money`, `Deduction`, `Income`.)
-1. Decidir, antes da `Expense`, o item 1 do backlog (`Money.IsPositive`/`IsNegative`).
-2. Branch `feature/expense`: entidade `Expense` (valor maior que zero, data como `DateOnly`, descrição, natureza `Fixed`/`Variable`/`Unexpected`, forma de pagamento).
-3. Categoria e membro (`Household`/`Member`).
-4. Parcelamento e antecipação (seções 6.6 e 6.7), depois cartão e fatura (6.5) e totais (6.8).
+(Feitos: estrutura, Git, `Money`, `Deduction`, `Income`, `Expense`.)
+1. **Decidido (29/11/2026):** extrair a classe base `LedgerEntry` (data e descrição) ANTES de acrescentar campos; depois acrescentar Id, planilha, membro e categoria na etapa de ligação (itens 7 e 8 do backlog). **Situação:** `Expense` já herda; falta concluir o desafio da `Income` e fazer o merge (ver seção 11).
+2. `Household` e `Member` (planilha e membros).
+3. `Category` (padrão, renomear, arquivar).
+4. Ligar receitas e despesas a planilha, membro e categoria.
+5. Parcelamento e antecipação (6.6 e 6.7), depois cartão e fatura (6.5) e totais (6.8).
+6. Camada Application (casos de uso, portas de persistência), depois Infrastructure (PostgreSQL/EF Core) e Api.
 
 ## 13. Backlog de melhorias opcionais
 Perguntar ao autor, no momento indicado, se quer implementar.
 | # | Melhoria | Origem | Quando perguntar |
 |---|---|---|---|
-| 1 | `Money.IsPositive` / `IsNegative` / `IsZero`, trocando `x.Amount <= 0` e `d.Amount.Amount < 0` por algo legível | Etapas 5 e 6 | Antes de criar a `Expense`, que repete a verificação |
+| 1 | ~~`Money.IsPositive` / `IsNegative`~~ **Concluído** em 23/11/2026 (`IsZero` não foi criado: ninguém precisa dele) | Etapas 5 e 6 | — |
 | 2 | Teste de limite documentando que desconto de R$ 0,00 é aceito (decisão consciente) | Etapa 6 | Ao revisar as regras de `Deduction` |
 | 3 | Distribuir os centavos que sobram um por parte, em vez de tudo na última | Etapa 3 | Ao implementar o parcelamento |
-| 4 | Validar nome vazio em `Deduction` e descrição vazia nas entidades | Etapa 6 | Ao criar a `Expense` ou a API |
-| 5 | Validar valores de enum fora da lista (ex.: forma de pagamento inválida) | Planejamento da `Expense` | Ao criar a `Expense` |
+| 4 | ~~Texto vazio~~ **Decidido**: descrição da despesa opcional (em branco vira nulo); nome do desconto obrigatório | Etapa 6 | — |
+| 5 | ~~Enums inválidos~~ **Decidido**: validar no Domain (`Enum.IsDefined`); enums começam em 1 para que o valor padrão (0) seja inválido | Planejamento da `Expense` | — |
 | 6 | Mapear `DomainException` para mensagens amigáveis em português na API | Etapa 5 | Ao criar a camada Api |
 | 7 | Completar `Income` com `Id`, data, descrição, categoria e membro | Etapa 4 | Ao ligar categoria, membro e persistência |
 | 8 | Extrair o que for comum entre `Income` e `Expense` (valor maior que zero, data, descrição) | Etapa 4 (regra dos três) | Quando as duas entidades estiverem prontas |
 | 9 | Revisar nomes de testes e variáveis pouco claros (ex.: `total`/`sub` → `expected`/`result`) | Etapa 4 | Em uma revisão geral dos testes |
+| 10 | Remover espaços das pontas dos textos (descrição da despesa, nome do desconto) | Etapa 7 | Ao revisar as validações de texto |
+| 11 | A regra "o membro e a categoria informados pertencem à planilha" depende de dados, então é da camada Application (testar com dublês) | Planejamento da etapa 7 | Ao criar a camada Application |
+| 12 | Nomes das categorias padrão em português e possível localização/tradução | Planejamento da etapa 8 | Quando houver telas ou mais de um idioma |
+| 13 | Decidir se `LedgerEntry` expõe um valor comum a receita e despesa (ex.: `Amount`, que na receita seria o líquido), útil para os totais | Planejamento da etapa 7 | Ao implementar os totais (6.8) |
+| 14 | Padronizar o estilo do código: namespaces em formato de arquivo (`namespace X;`) e remover `using` não usados (pode ser imposto por um `.editorconfig`) | Etapa 7 (revisão do código do autor) | Em uma revisão geral de estilo |

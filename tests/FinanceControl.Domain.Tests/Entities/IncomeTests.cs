@@ -6,15 +6,25 @@ namespace FinanceControl.Domain.Tests.Entities
 {
     public class IncomeTests
     {
+        private static Income CreateIncome(
+            decimal gross = 1000,
+            IEnumerable<Deduction>? deductions = null,
+            DateOnly? date = null,
+            string? description = null)
+        {
+            return new Income(Money.Brl(gross), deductions ?? [], date ?? new DateOnly(2026, 11, 20), description);
+        }
+
         [Fact]
-        public void Net_GroosWithDeductions_ReturnsGrossMinusDeductions()
+        public void Net_GrossWithDeductions_ReturnsGrossMinusDeductions()
         {
             var deductions = new[]
             {
                 new Deduction("Social Security", Money.Brl(500.00m)),
                 new Deduction("Income tax", Money.Brl(300.00m))
             };
-            var income = new Income(Money.Brl(5000.00m), deductions);
+
+            var income = CreateIncome(5000.00m, deductions);
 
             var net = income.Net;
 
@@ -24,11 +34,9 @@ namespace FinanceControl.Domain.Tests.Entities
         [Theory]
         [InlineData(0)]
         [InlineData(-100)]
-        public void Constructor_GrossNotPositive_Throws(int grossAmount)
+        public void Constructor_GrossNotPositive_Throws(int gross)
         {
-            var gross = Money.Brl(grossAmount);
-
-            Assert.Throws<DomainException>(() => new Income(gross, []));
+            Assert.Throws<DomainException>(() => CreateIncome(gross));
         }
 
         [Fact]
@@ -40,14 +48,14 @@ namespace FinanceControl.Domain.Tests.Entities
                 new Deduction("Income tax", Money.Brl(300.00m))
             };
 
-            Assert.Throws<DomainException>(() => new Income(Money.Brl(1000.00m), deductions));
+            Assert.Throws<DomainException>(() => CreateIncome(1000.00m, deductions));
         }
 
         [Fact]
         public void Net_DeductionsEqualToGross_ReturnsZero()
         {
             var deductions = new[] { new Deduction("Advance payment", Money.Brl(1000.00m)) };
-            var income = new Income(Money.Brl(1000.00m), deductions);
+            var income = CreateIncome(1000.00m, deductions);
 
             Assert.Equal(Money.Brl(0.00m), income.Net);
         }
