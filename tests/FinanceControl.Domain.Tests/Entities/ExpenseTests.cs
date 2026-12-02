@@ -7,6 +7,16 @@ namespace FinanceControl.Domain.Tests.Entities
 {
     public class ExpenseTests
     {
+        private static Expense CreateExpense(
+            decimal amount = 1000,
+            DateOnly? date = null,
+            ExpenseNature? nature = null,
+            PaymentMethod? paymentMethod = null,
+            string? description = null)
+        {
+            return new Expense(Money.Brl(amount), date ?? new DateOnly(2026, 02, 11), nature, paymentMethod, description);
+        }
+
         [Fact]
         public void Constructor_ValidData_SetsAllProperties()
         {
