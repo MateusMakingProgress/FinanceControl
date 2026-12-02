@@ -13,7 +13,7 @@ namespace FinanceControl.Domain.Entities
         public Income(Money gross, IEnumerable<Deduction> deductions, DateOnly date, string? description = null)
             : base(date, description)
         {
-            VerifyPositiveValue(gross, "Gross value");
+            VerifyPositiveValue(gross, "Gross income");
 
             var deductionList = deductions.ToList();
             var net = CalculateNet(gross, deductionList);

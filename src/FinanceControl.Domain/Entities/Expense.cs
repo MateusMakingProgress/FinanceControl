@@ -18,7 +18,7 @@ namespace FinanceControl.Domain.Entities
             : base(date, description)
         {
 
-            VerifyPositiveValue(amount, "Amount value");
+            VerifyPositiveValue(amount, "Amount expense");
 
             if (!Enum.IsDefined(nature))
                 throw new DomainException("Expense nature is not valid.");
