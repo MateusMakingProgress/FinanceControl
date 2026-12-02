@@ -13,8 +13,7 @@ namespace FinanceControl.Domain.Entities
         public Income(Money gross, IEnumerable<Deduction> deductions, DateOnly date, string? description = null)
             : base(date, description)
         {
-            if (!gross.IsPositive)
-                throw new DomainException("Gross income must be greater than zero.");
+            VerifyPositiveValue(gross, "Gross value");
 
             var deductionList = deductions.ToList();
             var net = CalculateNet(gross, deductionList);

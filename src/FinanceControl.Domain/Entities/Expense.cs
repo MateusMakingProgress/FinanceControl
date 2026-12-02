@@ -18,8 +18,8 @@ namespace FinanceControl.Domain.Entities
             : base(date, description)
         {
 
-            if (!amount.IsPositive)
-                throw new DomainException("Expense amount must be grater than zero.");
+            VerifyPositiveValue(amount, "Amount value");
+
             if (!Enum.IsDefined(nature))
                 throw new DomainException("Expense nature is not valid.");
             if (!Enum.IsDefined(paymentMethod))
