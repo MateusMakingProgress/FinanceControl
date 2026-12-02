@@ -23,7 +23,7 @@ namespace FinanceControl.Domain.Tests.Entities
             decimal amount = 1000;
             var date = new DateOnly(2026, 11, 20);
 
-            var expense = CreateExpense(amount: amount, ExpenseNature.Unexpected, PaymentMethod.Pix, date: date, "Pharmacy");
+            var expense = CreateExpense(amount: amount, nature: ExpenseNature.Unexpected, paymentMethod: PaymentMethod.Pix, date: date, description: "Pharmacy");
 
             Assert.Equal(Money.Brl(amount), expense.Amount);
             Assert.Equal(date, expense.Date);
@@ -46,6 +46,13 @@ namespace FinanceControl.Domain.Tests.Entities
         {
             Assert.Throws<DomainException>(() =>
                 CreateExpense(nature: default));
+        }
+
+        [Fact]
+        public void Constructor_InvalidPaymentMethod_Throws()
+        {
+            Assert.Throws<DomainException>(() =>
+                CreateExpense(paymentMethod: default));
         }
 
         [Theory]
