@@ -6,7 +6,7 @@
 ## 1. Objetivo
 - Sistema de controle financeiro pessoal, feito do zero, para **portfólio profissional** (entrevistas) e **uso pessoal**.
 - Sem assinatura, sem venda de licença, sem foco comercial por enquanto.
-- **Forma de trabalho:** o autor quer acompanhamento passo a passo, com código e explicação de cada etapa (uma etapa por vez, em TDD). Trabalhar em branches `feature/...` e fazer commits pequenos, com mensagens em inglês.
+- **Forma de trabalho:** o autor quer acompanhamento passo a passo, com código e explicação de cada etapa (uma etapa por vez, em TDD). Trabalhar em branches `feature/...` e fazer commits pequenos, com mensagens em inglês. Criar a branch **antes** de mexer no código; nunca commitar direto na `main`.
 - **Melhorias opcionais:** sempre anotar no backlog (seção 13) e, no momento adequado, perguntar ao autor se quer implementá-las.
 - **Desafios:** passar só o objetivo e o que deve ser alcançado, **sem código de início**; o autor tenta sozinho e pede dica ou referência se travar. Antes de usar um recurso novo do xUnit ou do C#, explicar o que ele faz (o autor tem pouca experiência com testes unitários).
 - Princípios: enxuto, limpo, ferramentas simples, arquitetura em camadas, segurança, dados consistentes.
@@ -212,7 +212,7 @@ O autor está aprendendo testes; explicar os conceitos com calma ao aplicar cada
 9. **Cobertura é indicador, não meta.** Não perseguir 100%; priorizar Domain e Application.
 10. **Teste quebrado = build quebrado.** Nunca desativar teste para "passar".
 11. **Isolamento entre usuários é testado:** o usuário A nunca enxerga nem altera dado do usuário B (teste de integração).
-12. **Criação de objetos nos testes por método auxiliar:** um método na classe de testes cria o objeto com valores padrão e recebe, por parâmetros opcionais nomeados, só o que o teste quer variar. Assim, se o construtor mudar, corrige-se em um lugar. O `Assert` nunca é alterado para fazer um teste passar.
+12. **Criação de objetos nos testes por método auxiliar:** um método na classe de testes cria o objeto com valores padrão e recebe, por parâmetros opcionais nomeados, só o que o teste quer variar. Assim, se o construtor mudar, corrige-se em um lugar. O `Assert` nunca é alterado para fazer um teste passar. Nos auxiliares de teste, os argumentos são sempre **nomeados**. Enums são constantes e podem ser o valor padrão direto; `Money` e `DateOnly` não podem, então o parâmetro é simples (`decimal`) ou anulável (`DateOnly?`) e o valor real é montado dentro do método (com `??`). Datas dos testes são fixas, nunca `DateTime.Now`.
 
 ### Onde testar em cada camada
 - **Domain:** maioria dos testes unitários (parcelas, antecipação, totais, validações de valor).
@@ -246,21 +246,22 @@ O autor está aprendendo testes; explicar os conceitos com calma ao aplicar cada
 ## 11. Estado atual
 - Solução `FinanceControl` (formato `.slnx`) criada no Visual Studio, em `E:\FinanceControl`, em .NET 10; **compila sem erros** (build da solução inteira em 20/11/2026).
 - Projetos criados e referenciados.
-- Repositório Git local criado em 20/11/2026, branch `main`, com `.gitignore` (modelo Visual Studio + `.db`, `.db-shm`, `.db-wal`, `.env`); publicado no GitHub.
+- Repositório Git local criado em 20/11/2026, branch `main`, com `.gitignore` (modelo Visual Studio + `.db`, `.db-shm`, `.db-wal`, `.env`); publicado no GitHub (repositório público: github.com/MateusMakingProgress/FinanceControl; o Claude lê a branch depois do `git push`, somente leitura).
 - Decisões principais confirmadas (seção 2); itens da seção 3 ainda em aberto.
 
 ### Domain já implementado (testes verdes, em `main`)
 - `Money` (`ValueObjects`): criação só por `Money.Brl(...)`, arredondamento comercial em 2 casas, `Add`, `Subtract`, `Allocate` (centavos que sobram na última parte; menos de 1 parte é rejeitado), `IsPositive` e `IsNegative`.
 - `Deduction` (`ValueObjects`): nome obrigatório (vazio ou só espaços é rejeitado) e valor não negativo.
-- `Income` (`Entities`): bruto maior que zero; descontos não podem superar o bruto (igual é permitido); `Net` = bruto − descontos.
-- `Expense` (`Entities`): valor maior que zero, data (`DateOnly`), descrição opcional (em branco vira nulo), natureza e forma de pagamento validadas.
+- `LedgerEntry` (`Entities`): classe base abstrata com data (`DateOnly`) e descrição opcional (em branco vira nulo); `Income` e `Expense` herdam dela. Oferece `VerifyPositiveValue(Money value, string valueName)` (`protected static`), o **ponto único** da regra "valor maior que zero": lança `DomainException` com a mensagem "`<valueName>` must be greater than zero.". Não expõe propriedade de valor (ver item 13 do backlog).
+- `Income` (`Entities`): herda de `LedgerEntry`; bruto maior que zero (`VerifyPositiveValue(gross, "Gross income")`); descontos não podem superar o bruto (igual é permitido); `Net` = bruto − descontos.
+- `Expense` (`Entities`): herda de `LedgerEntry`; valor maior que zero (`VerifyPositiveValue(amount, "Amount expense")`), natureza e forma de pagamento validadas (cada uma com teste próprio).
+- Testes: `IncomeTests` e `ExpenseTests` criam os objetos por `CreateIncome` e `CreateExpense` (método auxiliar, parâmetros opcionais nomeados).
 - `ExpenseNature` e `PaymentMethod` (`Enums`): numerados a partir de 1; valores fora da lista são rejeitados.
 - `DomainException` (`Exceptions`): violação de regra de negócio. Exceções de argumento do .NET ficam para uso incorreto por quem programa.
 
-### Em andamento (01/12/2026)
-- Branch `feature/ledger-entry`: a classe base abstrata `LedgerEntry` (data e descrição opcional, em branco vira nulo) existe e a `Expense` já herda dela, com testes verdes.
-- **Desafio em curso:** fazer a `Income` herdar de `LedgerEntry` (recebe data obrigatória e descrição opcional, ligadas à base com `: base(date, description)`). Os testes existentes da `Income` precisam de ajuste só na **criação** do objeto (nenhum `Assert` muda), usando um método auxiliar de teste; depois, dois testes novos (data e descrição guardadas; descrição em branco vira nulo). Em seguida, merge na `main`.
-- O autor está aprendendo métodos auxiliares de teste (valores padrão por parâmetros opcionais nomeados); **não entregar a solução do desafio**, só dicas.
+### Em andamento (02/12/2026)
+- Nada em andamento. Concluídos e mesclados na `main`: `LedgerEntry` (herdada por `Income` e `Expense`), métodos auxiliares `CreateIncome` e `CreateExpense` nos testes e o ponto único `VerifyPositiveValue` (item 8 do backlog).
+- Forma de trabalhar com o autor: desafios só com objetivo e dicas, sem entregar o código; quando houver erro, apontar a causa e o caminho; explicar cada recurso novo do C#/xUnit antes de usar. O autor compartilha o código por `git push` e o Claude lê a branch no GitHub.
 
 ### Estrutura em disco
 - `E:\FinanceControl\FinanceControl.slnx`
@@ -274,8 +275,8 @@ O autor está aprendendo testes; explicar os conceitos com calma ao aplicar cada
 - O Domain não referencia nenhum projeto.
 
 ## 12. Próximo passo
-(Feitos: estrutura, Git, `Money`, `Deduction`, `Income`, `Expense`.)
-1. **Decidido (29/11/2026):** extrair a classe base `LedgerEntry` (data e descrição) ANTES de acrescentar campos; depois acrescentar Id, planilha, membro e categoria na etapa de ligação (itens 7 e 8 do backlog). **Situação:** `Expense` já herda; falta concluir o desafio da `Income` e fazer o merge (ver seção 11).
+(Feitos: estrutura, Git, `Money`, `Deduction`, `Income`, `Expense`, `LedgerEntry` e ponto único da regra "maior que zero".)
+1. **Decidido (29/11/2026):** extrair a classe base `LedgerEntry` ANTES de acrescentar campos; depois acrescentar `Id`, planilha, membro e categoria na etapa de ligação (item 7 do backlog). **Situação:** `LedgerEntry` concluída em 01/12/2026; o ponto único `VerifyPositiveValue` em 02/12/2026. O `Amount` comum na base fica adiado (item 13).
 2. `Household` e `Member` (planilha e membros).
 3. `Category` (padrão, renomear, arquivar).
 4. Ligar receitas e despesas a planilha, membro e categoria.
@@ -292,11 +293,15 @@ Perguntar ao autor, no momento indicado, se quer implementar.
 | 4 | ~~Texto vazio~~ **Decidido**: descrição da despesa opcional (em branco vira nulo); nome do desconto obrigatório | Etapa 6 | — |
 | 5 | ~~Enums inválidos~~ **Decidido**: validar no Domain (`Enum.IsDefined`); enums começam em 1 para que o valor padrão (0) seja inválido | Planejamento da `Expense` | — |
 | 6 | Mapear `DomainException` para mensagens amigáveis em português na API | Etapa 5 | Ao criar a camada Api |
-| 7 | Completar `Income` com `Id`, data, descrição, categoria e membro | Etapa 4 | Ao ligar categoria, membro e persistência |
-| 8 | Extrair o que for comum entre `Income` e `Expense` (valor maior que zero, data, descrição) | Etapa 4 (regra dos três) | Quando as duas entidades estiverem prontas |
+| 7 | Completar `Income` e `Expense` com `Id`, categoria e membro (data e descrição já vêm da `LedgerEntry`) | Etapa 4 | Ao ligar categoria, membro e persistência |
+| 8 | ~~Extrair o que for comum entre `Income` e `Expense`~~ **Concluído** em 02/12/2026: data e descrição na `LedgerEntry` e a regra "maior que zero" em `VerifyPositiveValue` (a validação do valor é um método, e não uma propriedade comum) | Etapa 4 (regra dos três) | — |
 | 9 | Revisar nomes de testes e variáveis pouco claros (ex.: `total`/`sub` → `expected`/`result`) | Etapa 4 | Em uma revisão geral dos testes |
 | 10 | Remover espaços das pontas dos textos (descrição da despesa, nome do desconto) | Etapa 7 | Ao revisar as validações de texto |
 | 11 | A regra "o membro e a categoria informados pertencem à planilha" depende de dados, então é da camada Application (testar com dublês) | Planejamento da etapa 7 | Ao criar a camada Application |
 | 12 | Nomes das categorias padrão em português e possível localização/tradução | Planejamento da etapa 8 | Quando houver telas ou mais de um idioma |
-| 13 | Decidir se `LedgerEntry` expõe um valor comum a receita e despesa (ex.: `Amount`, que na receita seria o líquido), útil para os totais | Planejamento da etapa 7 | Ao implementar os totais (6.8) |
+| 13 | Decidir se `LedgerEntry` expõe um valor comum a receita e despesa (ex.: `Amount`, que na receita seria o líquido), útil para os totais. **Adiado** em 02/12/2026: não colocar na base agora | Planejamento da etapa 7 | Ao implementar os totais (6.8) |
 | 14 | Padronizar o estilo do código: namespaces em formato de arquivo (`namespace X;`) e remover `using` não usados (pode ser imposto por um `.editorconfig`) | Etapa 7 (revisão do código do autor) | Em uma revisão geral de estilo |
+| 15 | `deductions` nulo na `Income`: hoje `deductions.ToList()` lança erro genérico do .NET; decidir se vira exceção de argumento explícita (uso incorreto de quem programa, e não regra de negócio) | Item 8 | Em uma revisão geral das validações |
+| 16 | `Income.Deductions` devolve a própria lista interna como `IReadOnlyList`; quem fizer cast para `List<Deduction>` consegue alterá-la. Avaliar uma cópia somente leitura | Item 8 | Ao revisar o encapsulamento da `Income` |
+| 17 | ~~Método auxiliar `CreateExpense` nos testes da `Expense`~~ **Concluído** em 02/12/2026 | Revisão do `ExpenseTests` | — |
+| 18 | Teste que confira o **texto** da mensagem da `DomainException` (hoje os testes só conferem o tipo, então um erro de texto passaria despercebido) | Item 8 | Ao criar a camada Api (junto do item 6) |
