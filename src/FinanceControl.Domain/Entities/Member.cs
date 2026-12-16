@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using FinanceControl.Domain.Common;
 
 namespace FinanceControl.Domain.Entities
 {
@@ -9,7 +10,7 @@ namespace FinanceControl.Domain.Entities
         public Member(Guid id, string name, Guid householdId)
         {
             Id = id;
-            Name = name;
+            Name = Guard.NotBlank(name, "Member name");
             HouseHoldId = householdId;
         }
 

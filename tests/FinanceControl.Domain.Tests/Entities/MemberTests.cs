@@ -1,4 +1,5 @@
 ﻿using FinanceControl.Domain.Entities;
+using FinanceControl.Domain.Exceptions;
 
 namespace FinanceControl.Domain.Tests.Entities
 {
@@ -26,6 +27,22 @@ namespace FinanceControl.Domain.Tests.Entities
             Assert.Equal(id, member.Id);
             Assert.Equal("Bruno", member.Name);
             Assert.Equal(householdId, member.HouseHoldId);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData(" ")]
+        public void Constructor_BlankName_Throws(string name)
+        {
+            Assert.Throws<DomainException>(() => CreateMember(name: name));
+        }
+
+        [Fact]
+        public void Constructor_NameWithSurroundingSpaces_StoresTrimmedName()
+        {
+            var member = CreateMember(name: "    Carla    ");
+
+            Assert.Equal("Carla", member.Name);
         }
         
     }
