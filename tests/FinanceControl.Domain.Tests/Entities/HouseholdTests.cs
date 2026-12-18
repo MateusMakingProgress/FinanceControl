@@ -101,5 +101,45 @@ namespace FinanceControl.Domain.Tests.Entities
 
             Assert.Throws<NotSupportedException>(() => members.Add(CreateMember()));
         }
+
+        [Theory]
+        [InlineData("Ana")]
+        [InlineData("ANA")]
+        [InlineData("   ana    ")]
+        public void AddMember_NameAlreadyUsedIgnoringCase_Throws(string name)
+        {
+            var household = CreateHousehold();
+            household.AddMember(CreateMember(id: AnaId, name: "Ana"));
+            var duplicate = CreateMember(id: BrunoId, name: name);
+
+            Assert.Throws<DomainException>(() => household.AddMember(duplicate));
+        }
+
+        [Fact]
+        public void AddMember_IdAlreadyInHousehold_Throws()
+        {
+            var household = CreateHousehold();
+            household.AddMember(CreateMember(id: AnaId, name: "Ana"));
+            var sameId = CreateMember(id: AnaId, name: "Bruno");
+
+            Assert.Throws<DomainException>(() => household.AddMember(sameId));
+        }
+
+        [Fact]
+        public void AddMember_MemberOfAnotherHousehold_Throws()
+        {
+            var household = CreateHousehold();
+            var foreignMember = CreateMember(householdId: OtherHouseHoldId);
+
+            Assert.Throws<DomainException>(() => household.AddMember(foreignMember));
+        }
+
+        [Fact]
+        public void AddMember_Null_ThrowsArgumentNullException()
+        {
+            var household = CreateHousehold();
+
+            Assert.Throws<ArgumentNullException>(() => household.AddMember(null!));
+        }
     }
 }
