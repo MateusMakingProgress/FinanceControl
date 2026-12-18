@@ -6,7 +6,7 @@ namespace FinanceControl.Domain.Tests.Entities
     public class HouseholdTests
     {
         private static readonly Guid DefaultId = new("33333333-3333-3333-3333-333333333333");
-        private static readonly Guid OtherHouseHoldId = new("44444444-4444-4444-4444-444444444444");
+        private static readonly Guid OtherHouseholdId = new("44444444-4444-4444-4444-444444444444");
         private static readonly Guid AnaId = new("55555555-5555-5555-5555-555555555555");
         private static readonly Guid BrunoId = new("66666666-6666-6666-6666-666666666666");
 
@@ -129,7 +129,7 @@ namespace FinanceControl.Domain.Tests.Entities
         public void AddMember_MemberOfAnotherHousehold_Throws()
         {
             var household = CreateHousehold();
-            var foreignMember = CreateMember(householdId: OtherHouseHoldId);
+            var foreignMember = CreateMember(householdId: OtherHouseholdId);
 
             Assert.Throws<DomainException>(() => household.AddMember(foreignMember));
         }
@@ -140,6 +140,18 @@ namespace FinanceControl.Domain.Tests.Entities
             var household = CreateHousehold();
 
             Assert.Throws<ArgumentNullException>(() => household.AddMember(null!));
+        }
+
+        [Fact]
+        public void AddMember_NameAlreadyUsed_MessageContainsTheName()
+        {
+            var household = CreateHousehold();
+            household.AddMember(CreateMember(id: AnaId, name: "Ana"));
+            var duplicate = CreateMember(id: BrunoId, name: "ANA");
+
+            var exception = Assert.Throws<DomainException>(() => household.AddMember(duplicate));
+
+            Assert.Contains("ANA", exception.Message);
         }
     }
 }

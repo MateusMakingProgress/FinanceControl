@@ -22,7 +22,7 @@ namespace FinanceControl.Domain.Entities
             if (_members.Any(existing => existing.Id == member.Id))
                 throw new DomainException("Member is already in this household.");
             if (_members.Any(existing => string.Equals(existing.Name, member.Name, StringComparison.OrdinalIgnoreCase)))
-                throw new DomainException("A member named '{member.Name}' already exists in this household.");
+                throw new DomainException($"A member named '{member.Name}' already exists in this household.");
 
             _members.Add(member);
         }
