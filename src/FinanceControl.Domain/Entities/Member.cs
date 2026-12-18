@@ -9,9 +9,9 @@ namespace FinanceControl.Domain.Entities
     {
         public Member(Guid id, string name, Guid householdId)
         {
-            Id = id;
+            Id = Guard.NotEmpty(id, "Member id");
             Name = Guard.NotBlank(name, "Member name");
-            HouseHoldId = householdId;
+            HouseHoldId = Guard.NotEmpty(householdId, "Household id");
         }
 
         public Guid Id { get; }

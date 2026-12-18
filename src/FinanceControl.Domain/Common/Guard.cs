@@ -14,5 +14,13 @@ namespace FinanceControl.Domain.Common
 
             return value.Trim();
         }
+
+        public static Guid NotEmpty(Guid value, string valueName)
+        {
+            if (value == Guid.Empty)
+                throw new DomainException($"{valueName} cannot be empty");
+
+            return value;
+        }
     }
 }

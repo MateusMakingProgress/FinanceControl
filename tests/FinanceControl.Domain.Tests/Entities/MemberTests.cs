@@ -44,6 +44,18 @@ namespace FinanceControl.Domain.Tests.Entities
 
             Assert.Equal("Carla", member.Name);
         }
+
+        [Fact]
+        public void Constructor_EmptyId_Throws()
+        {
+            Assert.Throws<DomainException>(() => CreateMember(id: Guid.Empty));
+        }
+
+        [Fact]
+        public void Constructor_EmptyHouseholdId_Throws()
+        {
+            Assert.Throws<DomainException>(() => CreateMember(householdId: Guid.Empty));
+        }
         
     }
 }
