@@ -6,9 +6,9 @@
 ## 1. Objetivo
 - Sistema de controle financeiro pessoal, feito do zero, para **portfólio profissional** (entrevistas) e **uso pessoal**.
 - Sem assinatura, sem venda de licença, sem foco comercial por enquanto.
-- **Forma de trabalho:** o autor quer acompanhamento passo a passo, com código e explicação de cada etapa (uma etapa por vez, em TDD). Trabalhar em branches `feature/...` e fazer commits pequenos, com mensagens em inglês. Criar a branch **antes** de mexer no código; nunca commitar direto na `main`.
+- **Forma de trabalho:** o autor quer acompanhamento passo a passo, com código e explicação de cada etapa (uma etapa por vez, em TDD). **Desde 16/12/2026:** o Claude escreve o código (testes e implementação); o autor lê, roda os testes, pergunta o que não entender e faz os commits. Trabalhar em branches `feature/...` e fazer commits pequenos, com mensagens em inglês. Criar a branch **antes** de mexer no código; nunca commitar direto na `main`.
 - **Melhorias opcionais:** sempre anotar no backlog (seção 13) e, no momento adequado, perguntar ao autor se quer implementá-las.
-- **Desafios:** passar só o objetivo e o que deve ser alcançado, **sem código de início**; o autor tenta sozinho e pede dica ou referência se travar. Antes de usar um recurso novo do xUnit ou do C#, explicar o que ele faz (o autor tem pouca experiência com testes unitários).
+- **Aprendizado:** até 15/12/2026 os desafios eram só com objetivo, **sem código de início**; a partir de 16/12/2026 a ajuda com código está liberada (o autor aprende melhor lendo o código pronto do que tentando escrever e se perdendo). O Claude entrega o código de cada etapa explicando o que cada parte faz e por quê; antes de usar um recurso novo do xUnit ou do C#, explicar o que ele faz (o autor tem pouca experiência com testes unitários). O plano e o escopo continuam os mesmos; muda só quem escreve o código.
 - Princípios: enxuto, limpo, ferramentas simples, arquitetura em camadas, segurança, dados consistentes.
 - Projeto anterior (apenas referência de requisitos, sem continuidade): github.com/MateusMakingProgress/PaydayCashTime
 
@@ -256,12 +256,16 @@ O autor está aprendendo testes; explicar os conceitos com calma ao aplicar cada
 - `Income` (`Entities`): herda de `LedgerEntry`; bruto maior que zero (`VerifyPositiveValue(gross, "Gross income")`); descontos não podem superar o bruto (igual é permitido); `Net` = bruto − descontos.
 - `Expense` (`Entities`): herda de `LedgerEntry`; valor maior que zero (`VerifyPositiveValue(amount, "Amount expense")`), natureza e forma de pagamento validadas (cada uma com teste próprio).
 - Testes: `IncomeTests` e `ExpenseTests` criam os objetos por `CreateIncome` e `CreateExpense` (método auxiliar, parâmetros opcionais nomeados).
+- `Guard` (`Common`, `internal`): validações compartilhadas do Domain. `NotBlank(value, valueName)` rejeita texto vazio ou só espaços e devolve o texto sem espaços nas pontas; `NotEmpty(Guid, valueName)` rejeita `Guid.Empty`. As mensagens dizem qual valor falhou.
+- `Member` (`Entities`): `Id` (`Guid`, vindo de fora), nome (obrigatório, sem espaços nas pontas) e `HouseholdId` (guarda o `Id` da planilha, e não uma referência a ela). `Id` e `HouseholdId` vazios são rejeitados.
+- `Household` (`Entities`): `Id` (de fora, vazio rejeitado), nome obrigatório sem espaços nas pontas e `Members` somente leitura (`AsReadOnly()`). `AddMember` rejeita: membro nulo (`ArgumentNullException`, uso incorreto), membro de outra planilha (`HouseholdId` diferente), `Id` já existente e nome já usado na mesma planilha (ignora maiúsculas e minúsculas). Testes com `CreateHousehold` e `CreateMember` (`Guid` fixos, argumentos nomeados).
 - `ExpenseNature` e `PaymentMethod` (`Enums`): numerados a partir de 1; valores fora da lista são rejeitados.
 - `DomainException` (`Exceptions`): violação de regra de negócio. Exceções de argumento do .NET ficam para uso incorreto por quem programa.
 
-### Em andamento (02/12/2026)
-- Nada em andamento. Concluídos e mesclados na `main`: `LedgerEntry` (herdada por `Income` e `Expense`), métodos auxiliares `CreateIncome` e `CreateExpense` nos testes e o ponto único `VerifyPositiveValue` (item 8 do backlog).
-- Forma de trabalhar com o autor: desafios só com objetivo e dicas, sem entregar o código; quando houver erro, apontar a causa e o caminho; explicar cada recurso novo do C#/xUnit antes de usar. O autor compartilha o código por `git push` e o Claude lê a branch no GitHub.
+### Em andamento (18/12/2026)
+- Nada em andamento. Concluídos e mesclados na `main`: `LedgerEntry`, `CreateIncome`/`CreateExpense`, `VerifyPositiveValue` (item 8) e, em 18/12/2026, `Guard`, `Member` e `Household` (branch `feature/household-member`, 58 testes esperados no total).
+- Forma de trabalhar com o autor (desde 16/12/2026): o Claude escreve o código e explica cada parte; o autor lê, roda os testes e pergunta. Quando houver erro, apontar a causa e o caminho; explicar cada recurso novo do C#/xUnit antes de usar. Código compartilhado por `git push`, e o Claude lê a branch no GitHub (repositório público, só leitura).
+- Hábito de estudo: depois de ler cada etapa, explicar em uma frase o que o teste garante; quebrar a regra de propósito e ver o teste falhar antes de confiar nele.
 
 ### Estrutura em disco
 - `E:\FinanceControl\FinanceControl.slnx`
@@ -275,10 +279,10 @@ O autor está aprendendo testes; explicar os conceitos com calma ao aplicar cada
 - O Domain não referencia nenhum projeto.
 
 ## 12. Próximo passo
-(Feitos: estrutura, Git, `Money`, `Deduction`, `Income`, `Expense`, `LedgerEntry` e ponto único da regra "maior que zero".)
+(Feitos: estrutura, Git, `Money`, `Deduction`, `Income`, `Expense`, `LedgerEntry`, ponto único da regra "maior que zero", `Guard`, `Member` e `Household`.)
 1. **Decidido (29/11/2026):** extrair a classe base `LedgerEntry` ANTES de acrescentar campos; depois acrescentar `Id`, planilha, membro e categoria na etapa de ligação (item 7 do backlog). **Situação:** `LedgerEntry` concluída em 01/12/2026; o ponto único `VerifyPositiveValue` em 02/12/2026. O `Amount` comum na base fica adiado (item 13).
-2. `Household` e `Member` (planilha e membros).
-3. `Category` (padrão, renomear, arquivar).
+2. ~~`Household` e `Member`~~ **Concluído em 18/12/2026.** Decisões (16/12/2026): nomes obrigatórios sem espaços nas pontas; nomes repetidos na mesma planilha rejeitados (ignora maiúsculas e minúsculas); `Id` (`Guid`) vem de fora e `Guid.Empty` é rejeitado; lista de membros somente leitura. Fora do escopo: remover ou renomear membro, ligar membro a login (item 19). O `Id` de `Income` e `Expense` fica para a etapa de ligação (item 7).
+3. **Próximo:** `Category` (padrão, renomear, arquivar; seção 6.4). Antes do código, o autor confirma as decisões (nome obrigatório e único por planilha? como representar "arquivada"? onde mora a lista padrão?).
 4. Ligar receitas e despesas a planilha, membro e categoria.
 5. Parcelamento e antecipação (6.6 e 6.7), depois cartão e fatura (6.5) e totais (6.8).
 6. Camada Application (casos de uso, portas de persistência), depois Infrastructure (PostgreSQL/EF Core) e Api.
@@ -296,12 +300,13 @@ Perguntar ao autor, no momento indicado, se quer implementar.
 | 7 | Completar `Income` e `Expense` com `Id`, categoria e membro (data e descrição já vêm da `LedgerEntry`) | Etapa 4 | Ao ligar categoria, membro e persistência |
 | 8 | ~~Extrair o que for comum entre `Income` e `Expense`~~ **Concluído** em 02/12/2026: data e descrição na `LedgerEntry` e a regra "maior que zero" em `VerifyPositiveValue` (a validação do valor é um método, e não uma propriedade comum) | Etapa 4 (regra dos três) | — |
 | 9 | Revisar nomes de testes e variáveis pouco claros (ex.: `total`/`sub` → `expected`/`result`) | Etapa 4 | Em uma revisão geral dos testes |
-| 10 | Remover espaços das pontas dos textos (descrição da despesa, nome do desconto) | Etapa 7 | Ao revisar as validações de texto |
+| 10 | Remover espaços das pontas dos textos (descrição da despesa, nome do desconto). `Guard.NotBlank` já faz isso e pode ser reaproveitada | Etapa 7 | Ao revisar as validações de texto |
 | 11 | A regra "o membro e a categoria informados pertencem à planilha" depende de dados, então é da camada Application (testar com dublês) | Planejamento da etapa 7 | Ao criar a camada Application |
 | 12 | Nomes das categorias padrão em português e possível localização/tradução | Planejamento da etapa 8 | Quando houver telas ou mais de um idioma |
 | 13 | Decidir se `LedgerEntry` expõe um valor comum a receita e despesa (ex.: `Amount`, que na receita seria o líquido), útil para os totais. **Adiado** em 02/12/2026: não colocar na base agora | Planejamento da etapa 7 | Ao implementar os totais (6.8) |
 | 14 | Padronizar o estilo do código: namespaces em formato de arquivo (`namespace X;`) e remover `using` não usados (pode ser imposto por um `.editorconfig`) | Etapa 7 (revisão do código do autor) | Em uma revisão geral de estilo |
 | 15 | `deductions` nulo na `Income`: hoje `deductions.ToList()` lança erro genérico do .NET; decidir se vira exceção de argumento explícita (uso incorreto de quem programa, e não regra de negócio) | Item 8 | Em uma revisão geral das validações |
-| 16 | `Income.Deductions` devolve a própria lista interna como `IReadOnlyList`; quem fizer cast para `List<Deduction>` consegue alterá-la. Avaliar uma cópia somente leitura | Item 8 | Ao revisar o encapsulamento da `Income` |
+| 16 | `Income.Deductions` devolve a própria lista interna como `IReadOnlyList`; quem fizer cast para `List<Deduction>` consegue alterá-la. Avaliar uma cópia somente leitura (`Household.Members` já nasceu assim, com `AsReadOnly()`) | Item 8 | Ao revisar o encapsulamento da `Income` |
 | 17 | ~~Método auxiliar `CreateExpense` nos testes da `Expense`~~ **Concluído** em 02/12/2026 | Revisão do `ExpenseTests` | — |
-| 18 | Teste que confira o **texto** da mensagem da `DomainException` (hoje os testes só conferem o tipo, então um erro de texto passaria despercebido) | Item 8 | Ao criar a camada Api (junto do item 6) |
+| 18 | Teste que confira o **texto** da mensagem da `DomainException`. **Parcial:** a mensagem do nome repetido na `Household` já tem teste (18/12/2026, depois de um `$` esquecido passar despercebido); as demais mensagens ainda só têm o tipo conferido | Item 8 | Ao criar a camada Api (junto do item 6) |
+| 19 | Remover e renomear membro; vincular membro a um login e compartilhar a planilha entre logins | Passo 2 (`Household`) | Ao criar a camada Application e a autenticação |
