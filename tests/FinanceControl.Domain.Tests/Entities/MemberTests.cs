@@ -26,7 +26,7 @@ namespace FinanceControl.Domain.Tests.Entities
 
             Assert.Equal(id, member.Id);
             Assert.Equal("Bruno", member.Name);
-            Assert.Equal(householdId, member.HouseHoldId);
+            Assert.Equal(householdId, member.HouseholdId);
         }
 
         [Theory]

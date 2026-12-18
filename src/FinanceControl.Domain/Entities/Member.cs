@@ -11,11 +11,11 @@ namespace FinanceControl.Domain.Entities
         {
             Id = Guard.NotEmpty(id, "Member id");
             Name = Guard.NotBlank(name, "Member name");
-            HouseHoldId = Guard.NotEmpty(householdId, "Household id");
+            HouseholdId = Guard.NotEmpty(householdId, "Household id");
         }
 
         public Guid Id { get; }
         public string Name { get; }
-        public Guid HouseHoldId { get; }
+        public Guid HouseholdId { get; }
     }
 }

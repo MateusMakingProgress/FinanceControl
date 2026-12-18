@@ -18,7 +18,7 @@ namespace FinanceControl.Domain.Common
         public static Guid NotEmpty(Guid value, string valueName)
         {
             if (value == Guid.Empty)
-                throw new DomainException($"{valueName} cannot be empty");
+                throw new DomainException($"{valueName} cannot be empty.");
 
             return value;
         }
