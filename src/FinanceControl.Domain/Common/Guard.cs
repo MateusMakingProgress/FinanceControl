@@ -1,7 +1,4 @@
 ﻿using FinanceControl.Domain.Exceptions;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace FinanceControl.Domain.Common
 {
